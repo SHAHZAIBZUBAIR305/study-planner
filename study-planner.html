@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Planner</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: system-ui, sans-serif; color: #17243a; background: #edf2fb; }
+main { max-width: 680px; margin: 0 auto; padding: 48px 20px; }
+.eyebrow { color: #536caa; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+h1 { margin: 8px 0; font-size: clamp(2rem, 6vw, 3rem); letter-spacing: -.04em; }
+.intro { color: #53637a; margin: 0 0 28px; }
+.card { background: white; border: 1px solid #dce4f1; border-radius: 18px; padding: 24px; box-shadow: 0 12px 35px #25365a12; }
+form { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+label { display: grid; gap: 6px; font-size: .85rem; font-weight: 650; }
+input { width: 100%; padding: 12px; border: 1px solid #cbd7e8; border-radius: 9px; font: inherit; }
+button { border: 0; border-radius: 9px; padding: 12px; font: inherit; font-weight: 650; cursor: pointer; }
+.add { grid-column: 1 / -1; background: #3859a7; color: white; }
+.heading { display: flex; justify-content: space-between; margin: 30px 0 12px; }
+h2 { margin: 0; font-size: 1.1rem; } #count, #empty { color: #61718a; font-size: .9rem; }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+li { display: flex; align-items: center; gap: 12px; border: 1px solid #e0e7f1; border-radius: 12px; padding: 14px; }
+li input { width: 20px; height: 20px; accent-color: #3859a7; }
+.details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.details small { display: block; color: #64748b; margin-top: 3px; }
+.done strong { text-decoration: line-through; color: #7a889a; }
+.delete { background: #f1f4f9; color: #40516c; padding: 8px 12px; }
+:focus-visible { outline: 3px solid #efab56; outline-offset: 2px; }
+@media (max-width: 480px) { form { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<header><p class="eyebrow">YOUR STUDY SPACE</p><h1>Study planner</h1><p>Make a plan, one task at a time.</p></header>
+<section class="card" aria-label="Study tasks">
+<form id="task-form">
+<label>Study task<input id="task-name" placeholder="e.g. Review chapter 3" maxlength="100" required></label>
+<label>Due date (optional)<input id="task-date" type="date"></label>
+<button class="add" type="submit">Add task</button>
+</form>
+<div class="heading"><h2>Your tasks</h2><span id="count"></span></div>
+<p id="empty">No tasks yet. Add your first study task above.</p>
+<ul id="tasks"></ul>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let tasks = [];
+try { tasks = JSON.parse(localStorage.getItem('studyTasks') || '[]'); } catch (error) { tasks = []; }
+if (!Array.isArray(tasks)) tasks = [];
+function save() {
+  try { localStorage.setItem('studyTasks', JSON.stringify(tasks)); }
+  catch (error) { alert('Could not save tasks in this browser.'); }
+  render();
+}
+function render() {
+  const list = $('tasks');
+  list.replaceChildren();
+  $('empty').hidden = tasks.length > 0;
+  $('count').textContent = tasks.filter(task => !task.done).length + ' remaining';
+  tasks.forEach((task, index) => {
+    const row = document.createElement('li');
+    row.className = task.done ? 'done' : '';
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = task.done;
+    box.setAttribute('aria-label', 'Complete ' + task.name);
+    box.onchange = () => { task.done = box.checked; save(); };
+    const info = document.createElement('div'); info.className = 'details';
+    const name = document.createElement('strong'); name.textContent = task.name; info.append(name);
+    if (task.date) {
+      const date = document.createElement('small'); date.textContent = 'Due ' + task.date; info.append(date);
+    }
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'delete'; remove.textContent = 'Delete';
+    remove.setAttribute('aria-label', 'Delete ' + task.name);
+    remove.onclick = () => { tasks.splice(index, 1); save(); };
+    row.append(box, info, remove); list.append(row);
+  });
+}
+$('task-form').onsubmit = event => {
+  event.preventDefault();
+  const name = $('task-name').value.trim();
+  if (!name) return;
+  tasks.push({ name, date: $('task-date').value, done: false });
+  $('task-form').reset(); save(); $('task-name').focus();
+};
+render();
+</script>
+</body>
+</html>
